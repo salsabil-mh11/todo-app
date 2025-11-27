@@ -12,55 +12,47 @@ app.use(express.json());
 // Connexion à MongoDB
 mongoose.connect('mongodb://127.0.0.1:27017/todoApp')
   .then(() => console.log('Connecté à MongoDB'))
-  .catch(err => console.log('Erreur de connexion à MongoDB:', err));
+  .catch(err => console.log('Erreur MongoDB:', err));
 
 // Routes
 
-// GET : récupérer toutes les tâches
+// Récupérer toutes les tâches
 app.get('/tasks', async (req, res) => {
-  try {
-    const tasks = await Task.find();
-    res.json(tasks);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  const tasks = await Task.find();
+  res.send(tasks);
 });
 
-// POST : ajouter une tâche
+// Ajouter une tâche
 app.post('/tasks', async (req, res) => {
-  try {
-    const newTask = new Task({ title: req.body.title });
-    await newTask.save();
-    res.status(201).json(newTask);
-  } catch (err) {
-    res.status(400).json({ message: err.message });
-  }
+  const task = new Task({ title: req.body.title });
+  await task.save();
+  res.send(task);
 });
 
-// DELETE : supprimer une tâche
-app.delete('/tasks/:id', async (req, res) => {
-  try {
-    await Task.findByIdAndDelete(req.params.id);
-    res.json({ message: 'Tâche supprimée' });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
-// PUT : marquer une tâche comme terminée / non terminée
+// Marquer une tâche comme terminée / non terminée
 app.put('/tasks/:id', async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
-    if (!task) return res.status(404).json({ message: 'Tâche non trouvée' });
-
+    if (!task) return res.status(404).send({ message: 'Tâche non trouvée' });
     task.completed = !task.completed;
     await task.save();
-    res.json(task);
+    res.send(task);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).send({ message: 'Erreur serveur', error: err });
   }
 });
 
-// Démarrage du serveur
-const PORT = 5002;
-app.listen(PORT, () => console.log(`Serveur backend en cours d'exécution sur le port ${PORT}`));
+// Supprimer une tâche
+app.delete('/tasks/:id', async (req, res) => {
+  try {
+    await Task.findByIdAndDelete(req.params.id);
+    res.send({ message: 'Tâche supprimée' });
+  } catch (err) {
+    res.status(500).send({ message: 'Erreur serveur', error: err });
+  }
+});
+
+// Lancer le serveur
+app.listen(5002, () => {
+  console.log('Serveur backend en cours sur le port 5002');
+});
